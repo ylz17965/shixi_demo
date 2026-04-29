@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登录 - 欢迎回来</title>
+<style>
+  :root {
+    --on: 0;
+    --shade-hue: 210;
+    --shade-color: hsl(var(--shade-hue), 80%, 60%);
+    --bg: #121921;
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    overflow-x: hidden;
+    transition: background 0.6s;
+  }
+
+  .page-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 60px;
+    flex-wrap: wrap;
+    padding: 40px 20px;
+    width: 100%;
+    max-width: 960px;
+    position: relative;
+  }
+
+  .page-container::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 38% 50%, hsla(var(--shade-hue), 80%, 60%, calc(var(--on) * 0.05)), transparent 55%);
+    z-index: -1;
+    transition: background 0.6s;
+  }
+
+  /* ===== SVG Lamp ===== */
+  .lamp-section {
+    flex: 0 0 auto;
+    width: 320px;
+    max-width: 90vw;
+  }
+
+  .lamp-section svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  /* ===== Login Form ===== */
+  .form-section {
+    flex: 0 0 auto;
+    width: min(380px, 90vw);
+  }
+
+  .login-form {
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    padding: 40px 36px;
+    opacity: 0;
+    transform: scale(0.8) translateY(20px);
+    transition: border-color 0.5s, box-shadow 0.5s;
+    box-shadow: 0 0 0px hsla(var(--shade-hue), 80%, 60%, 0);
+  }
+
+  .login-form.active {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+
+  .login-form.lit {
+    border-color: hsl(var(--shade-hue), 80%, 60%);
+    box-shadow: 0 0 50px hsla(var(--shade-hue), 80%, 60%, 0.15),
+                0 0 100px hsla(var(--shade-hue), 80%, 60%, 0.05);
+  }
+
+  .login-form h2 {
+    color: #e8edf5;
+    font-size: 24px;
+    font-weight: 600;
+    margin-bottom: 28px;
+    text-align: center;
+    letter-spacing: 1px;
+  }
+
+  .form-group {
+    margin-bottom: 20px;
+  }
+
+  .form-group label {
+    display: block;
+    color: #8899aa;
+    font-size: 13px;
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+
+  .form-group input {
+    width: 100%;
+    padding: 12px 16px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    color: #e8edf5;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+
+  .form-group input::placeholder {
+    color: #556677;
+  }
+
+  .form-group input:focus {
+    border-color: hsl(var(--shade-hue), 80%, 60%);
+    box-shadow: 0 0 0 3px hsla(var(--shade-hue), 80%, 60%, 0.15),
+                0 0 20px hsla(var(--shade-hue), 80%, 60%, 0.08);
+  }
+
+  .login-btn {
+    width: 100%;
+    padding: 12px;
+    background: hsl(var(--shade-hue), 70%, 50%);
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.4s, transform 0.2s;
+    margin-top: 8px;
+  }
+
+  .login-btn:hover {
+    background: hsl(var(--shade-hue), 80%, 55%);
+    transform: translateY(-1px);
+  }
+
+  .login-btn:active {
+    transform: translateY(0);
+  }
+
+  .forgot-link {
+    display: block;
+    text-align: center;
+    margin-top: 18px;
+    color: #667788;
+    font-size: 13px;
+    text-decoration: none;
+    transition: color 0.3s;
+  }
+
+  .forgot-link:hover {
+    color: hsl(var(--shade-hue), 60%, 65%);
+  }
+
+  /* ===== Footer ===== */
+  .page-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    text-align: center;
+    padding: 16px 20px;
+    color: #3a4a5a;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+  }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 800px) {
+    .page-container {
+      gap: 30px;
+    }
+    .lamp-section {
+      width: 260px;
+    }
+    .login-form {
+      padding: 30px 24px;
+    }
+    .login-form h2 {
+      font-size: 20px;
+    }
+  }
+
+  /* ===== Cord drag cursor ===== */
+  #cord-knob,
+  #cord-path {
+    cursor: grab;
+  }
+  #cord-knob:active {
+    cursor: grabbing;
+  }
+</style>
+</head>
+<body>
+
+<div class="page-container">
+  <!-- Lamp Section -->
+  <div class="lamp-section">
+    <svg viewBox="0 0 400 500" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="bulbGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#fff" stop-opacity="1"/>
+          <stop offset="60%" stop-color="#fff" stop-opacity="0.6"/>
+          <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="lightBeam" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="hsl(var(--shade-hue), 80%, 60%)" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="hsl(var(--shade-hue), 80%, 60%)" stop-opacity="0"/>
+        </linearGradient>
+        <filter id="glow">
+          <feGaussianBlur stdDeviation="3" result="blur"/>
+          <feMerge>
+            <feMergeNode in="blur"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+        <filter id="beamBlur">
+          <feGaussianBlur stdDeviation="6"/>
+        </filter>
+      </defs>
+
+      <!-- Light beam -->
+      <polygon id="light-beam" points="138,172 162,172 250,460 50,460"
+               fill="url(#lightBeam)" opacity="0" filter="url(#beamBlur)"
+               style="transition: opacity 0.5s"/>
+
+      <!-- Base bottom -->
+      <ellipse cx="200" cy="445" rx="55" ry="12" fill="#2a2e35"/>
+      <!-- Base body -->
+      <rect x="147" y="433" width="106" height="12" rx="3" fill="#363b45"/>
+      <!-- Base top -->
+      <ellipse cx="200" cy="433" rx="53" ry="10" fill="#404651"/>
+      <!-- Base highlight -->
+      <ellipse cx="200" cy="432" rx="45" ry="7" fill="#4a505c" opacity="0.5"/>
+
+      <!-- Lower arm -->
+      <path d="M 200 433 L 200 270" stroke="#4a505c" stroke-width="9" stroke-linecap="round" fill="none"/>
+      <!-- Lower arm highlight -->
+      <path d="M 198 433 L 198 270" stroke="#5a616e" stroke-width="3" stroke-linecap="round" fill="none"/>
+
+      <!-- Joint -->
+      <circle cx="200" cy="270" r="11" fill="#4a505c"/>
+      <circle cx="200" cy="270" r="6" fill="#6b7483"/>
+      <circle cx="200" cy="270" r="3" fill="#8892a0"/>
+
+      <!-- Upper arm -->
+      <path d="M 200 270 L 150 100" stroke="#4a505c" stroke-width="7" stroke-linecap="round" fill="none"/>
+      <!-- Upper arm highlight -->
+      <path d="M 198 268 L 149 98" stroke="#5a616e" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+
+      <!-- Hinge at shade -->
+      <circle cx="150" cy="100" r="6" fill="#5a616e"/>
+      <circle cx="150" cy="100" r="3" fill="#8892a0"/>
+
+      <!-- Shade back (top) -->
+      <path d="M 128 95 L 172 95 L 210 160 L 90 160 Z" fill="#363b45"/>
+      <!-- Shade front face -->
+      <path d="M 95 155 L 205 155 L 175 100 L 125 100 Z" fill="#2a2e35"/>
+      <!-- Shade rim -->
+      <path d="M 90 160 Q 150 168 210 160 Q 150 164 90 160" fill="#4a505c"/>
+      <!-- Shade top highlight -->
+      <path d="M 130 97 L 170 97" stroke="#5a616e" stroke-width="2" stroke-linecap="round"/>
+
+      <!-- Eyes group (GSAP handles all animation) -->
+      <g id="lamp-eyes">
+        <!-- Left eye -->
+        <ellipse cx="138" cy="127" rx="7" ry="8" fill="#e8edf5"/>
+        <ellipse cx="140" cy="125" rx="3" ry="3.5" fill="#1a1e26"/>
+        <!-- Right eye -->
+        <ellipse cx="166" cy="127" rx="7" ry="8" fill="#e8edf5"/>
+        <ellipse cx="168" cy="125" rx="3" ry="3.5" fill="#1a1e26"/>
+      </g>
+
+      <!-- Bulb -->
+      <circle cx="150" cy="160" r="12" fill="url(#bulbGlow)" filter="url(#glow)"/>
+      <circle cx="150" cy="160" r="6" fill="#ffffee" opacity="0.8"/>
+
+      <!-- Bulb holder -->
+      <rect x="146" y="170" width="8" height="5" rx="1" fill="#666e7a"/>
+
+      <!-- Cord (rest position) -->
+      <path id="cord-path" d="M 200 445 Q 200 460 200 475" stroke="#8892a0" stroke-width="2" fill="none"/>
+      <!-- Cord rest morph target (hidden) -->
+      <path id="cord-rest-path" d="M 200 445 Q 200 460 200 475" stroke="#8892a0" stroke-width="2" fill="none" style="display:none"/>
+
+      <!-- Cord knob -->
+      <circle id="cord-knob" cx="200" cy="475" r="6" fill="#6b7483" stroke="#8892a0" stroke-width="1"/>
+    </svg>
+  </div>
+
+  <!-- Form Section -->
+  <div class="form-section">
+    <div class="login-form" id="loginForm">
+      <h2>✦ 欢迎回来</h2>
+      <div class="form-group">
+        <label for="account">账号</label>
+        <input type="text" id="account" placeholder="请输入账号">
+      </div>
+      <div class="form-group">
+        <label for="password">密码</label>
+        <input type="password" id="password" placeholder="请输入密码">
+      </div>
+      <button class="login-btn">登录</button>
+      <a href="#" class="forgot-link">忘记密码？</a>
+    </div>
+  </div>
+</div>
+
+<div class="page-footer">
+  <span id="footerDate"></span> — 枯叶草
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/Draggable.min.js"></script>
+<script>
+gsap.registerPlugin(Draggable);
+
+// ===== State =====
+const state = { isOn: false };
+
+// ===== DOM refs =====
+const cordPath = document.getElementById('cord-path');
+const cordRest  = document.getElementById('cord-rest-path');
+const cordKnob  = document.getElementById('cord-knob');
+const eyes      = document.getElementById('lamp-eyes');
+const lightBeam = document.getElementById('light-beam');
+const form      = document.getElementById('loginForm');
+const root      = document.documentElement;
+
+// ===== Sound effect (Web Audio) =====
+function playClick() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    // Switch click
+    const osc1 = ctx.createOscillator();
+    const g1   = ctx.createGain();
+    osc1.connect(g1);
+    g1.connect(ctx.destination);
+    osc1.frequency.value = 1200;
+    osc1.type = 'square';
+    g1.gain.setValueAtTime(0.15, ctx.currentTime);
+    g1.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.03);
+    osc1.start(ctx.currentTime);
+    osc1.stop(ctx.currentTime + 0.03);
+
+    // Rebound click
+    const osc2 = ctx.createOscillator();
+    const g2   = ctx.createGain();
+    osc2.connect(g2);
+    g2.connect(ctx.destination);
+    osc2.frequency.value = 900;
+    osc2.type = 'square';
+    g2.gain.setValueAtTime(0.10, ctx.currentTime + 0.04);
+    g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+    osc2.start(ctx.currentTime + 0.04);
+    osc2.stop(ctx.currentTime + 0.08);
+  } catch(e) {}
+}
+
+// ===== Cord bounce animation =====
+function bounceCord() {
+  gsap.to('#cord-path', {
+    attr: { d: cordRest.getAttribute('d') },
+    duration: 0.55,
+    ease: 'bounce.out'
+  });
+}
+
+// ===== Toggle lamp =====
+function toggleLamp() {
+  state.isOn = !state.isOn;
+  root.style.setProperty('--on', state.isOn ? '1' : '0');
+
+  if (state.isOn) {
+    const hue = Math.floor(Math.random() * 360);
+    root.style.setProperty('--shade-hue', hue);
+  }
+
+  playClick();
+
+  // Light beam
+  gsap.to('#light-beam', {
+    opacity: state.isOn ? 0.5 : 0,
+    duration: 0.5,
+    ease: 'power2.out'
+  });
+
+  // Eyes
+  gsap.to('#lamp-eyes', {
+    rotation: state.isOn ? 0 : 180,
+    duration: 0.5,
+    ease: 'back.out(2)',
+    transformOrigin: '150px 127px'
+  });
+
+  // Form
+  if (state.isOn) {
+    form.classList.add('active');
+    form.classList.add('lit');
+    gsap.fromTo(form, {
+      opacity: 0,
+      scale: 0.8
+    }, {
+      opacity: 1,
+      scale: 1,
+      duration: 0.8,
+      ease: 'back.out(1.7)'
+    });
+  } else {
+    gsap.to(form, {
+      opacity: 0,
+      scale: 0.85,
+      duration: 0.35,
+      ease: 'power2.in',
+      onComplete: () => {
+        form.classList.remove('active');
+        form.classList.remove('lit');
+        gsap.set(form, { clearProps: 'all' });
+      }
+    });
+  }
+}
+
+// ===== Draggable cord =====
+let isDragging = false;
+
+Draggable.create('#cord-knob', {
+  type: 'y',
+  bounds: { minY: 0, maxY: 80 },
+  cursor: 'grab',
+  onDragStart: function() {
+    isDragging = true;
+  },
+  onDrag: function() {
+    // Stretch the cord path as knob moves down
+    const dy = this.y;
+    if (dy > 0) {
+      const midY = 460 + dy * 0.5;
+      const endY = 475 + dy;
+      cordPath.setAttribute('d', `M 200 445 Q 200 ${midY} 200 ${endY}`);
+    }
+  },
+  onRelease: function() {
+    isDragging = false;
+    const dy = Math.abs(this.y);
+    if (dy > 50) {
+      toggleLamp();
+    }
+    bounceCord();
+    // Reset Draggable position
+    gsap.to('#cord-knob', {
+      y: 0,
+      duration: 0.55,
+      ease: 'bounce.out'
+    });
+  }
+});
+
+// ===== Set footer date =====
+document.getElementById('footerDate').textContent =
+  new Date().toLocaleDateString('zh-CN', {
+    year: 'numeric', month: 'long', day: 'numeric'
+  });
+
+// ===== Form submit dummy =====
+document.querySelector('.login-btn').addEventListener('click', function(e) {
+  e.preventDefault();
+  // Placeholder — no actual submit
+});
+</script>
+</body>
+</html>

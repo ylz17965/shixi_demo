@@ -1,0 +1,367 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           BigInt   @id @default(autoincrement()) @db.BigInt
+  name         String   @db.VarChar(100)
+  email        String   @unique @db.VarChar(255)
+  phone        String?  @unique @db.VarChar(20)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  role         Role     @default(patient)
+  avatarUrl    String?  @map("avatar_url") @db.VarChar(500)
+  lang         String?  @default("zh") @db.VarChar(5)
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  patient        Patient?
+  doctor         Doctor?
+  admin          Admin?
+  chatMessages   ChatMessage[]
+  notifications  Notification[]
+
+  @@map("users")
+}
+
+enum Role {
+  patient
+  doctor
+  admin
+
+  @@map("role")
+}
+
+model Patient {
+  id               BigInt   @id @db.BigInt
+  userId           BigInt   @unique @map("user_id") @db.BigInt
+  dateOfBirth      DateTime? @map("date_of_birth") @db.Date
+  gender           String?  @db.VarChar(10)
+  bloodType        String?  @map("blood_type") @db.VarChar(5)
+  allergies        String?  @db.Text
+  medicalHistory   String?  @map("medical_history") @db.Text
+  emergencyContact String?  @map("emergency_contact") @db.VarChar(100)
+  emergencyPhone   String?  @map("emergency_phone") @db.VarChar(20)
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointments   Appointment[]
+  consultations  Consultation[]
+  medicalRecords MedicalRecord[]
+  prescriptions  Prescription[]
+  reviews        Review[]
+
+  @@map("patients")
+}
+
+model Doctor {
+  id                BigInt   @id @db.BigInt
+  userId            BigInt   @unique @map("user_id") @db.BigInt
+  licenseNumber     String   @unique @map("license_number") @db.VarChar(50)
+  qualification     String?  @db.VarChar(200)
+  biography         String?  @db.Text
+  consultationFee   Decimal  @default(0.00) @map("consultation_fee") @db.Decimal(10, 2)
+  yearsOfExperience Int?     @map("years_of_experience") @db.TinyInt
+  isAvailable       Boolean  @default(true) @map("is_available")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  user              User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  departments       DoctorDepartment[]
+  schedules         Schedule[]
+  appointments      Appointment[]
+  consultations     Consultation[]
+  medicalRecords    MedicalRecord[]
+  prescriptions     Prescription[]
+  reviews           Review[]
+
+  @@map("doctors")
+}
+
+model Admin {
+  id          BigInt    @id @db.BigInt
+  userId      BigInt    @unique @map("user_id") @db.BigInt
+  role        AdminRole @default(operator)
+  permissions Json?
+  lastLoginAt DateTime? @map("last_login_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("admins")
+}
+
+enum AdminRole {
+  super_admin
+  admin
+  operator
+
+  @@map("admin_role")
+}
+
+model Department {
+  id            BigInt   @id @default(autoincrement()) @db.BigInt
+  name          String   @db.VarChar(100)
+  nameEn        String   @map("name_en") @db.VarChar(100)
+  description   String?  @db.Text
+  descriptionEn String?  @map("description_en") @db.Text
+  iconUrl       String?  @map("icon_url") @db.VarChar(500)
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  doctors       DoctorDepartment[]
+  appointments  Appointment[]
+
+  @@map("departments")
+}
+
+model DoctorDepartment {
+  doctorId     BigInt @map("doctor_id") @db.BigInt
+  departmentId BigInt @map("department_id") @db.BigInt
+
+  doctor     Doctor     @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@id([doctorId, departmentId])
+  @@map("doctor_departments")
+}
+
+model Schedule {
+  id          BigInt   @id @default(autoincrement()) @db.BigInt
+  doctorId    BigInt   @map("doctor_id") @db.BigInt
+  date        DateTime @db.Date
+  isAvailable Boolean  @default(true) @map("is_available")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  doctor    Doctor      @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  timeSlots TimeSlot[]
+
+  @@unique([doctorId, date])
+  @@map("schedules")
+}
+
+model Appointment {
+  id                 BigInt          @id @default(autoincrement()) @db.BigInt
+  patientId          BigInt          @map("patient_id") @db.BigInt
+  doctorId           BigInt          @map("doctor_id") @db.BigInt
+  departmentId       BigInt          @map("department_id") @db.BigInt
+  appointmentDate    DateTime        @map("appointment_date") @db.Date
+  startTime          DateTime        @map("start_time") @db.Time
+  status             AppointmentStatus @default(pending)
+  chiefComplaint     String?         @map("chief_complaint") @db.Text
+  notes              String?         @db.Text
+  cancellationReason String?         @map("cancellation_reason") @db.VarChar(500)
+  createdAt          DateTime        @default(now()) @map("created_at")
+  updatedAt          DateTime        @updatedAt @map("updated_at")
+
+  patient       Patient        @relation(fields: [patientId], references: [id])
+  doctor        Doctor         @relation(fields: [doctorId], references: [id])
+  department    Department     @relation(fields: [departmentId], references: [id])
+  timeSlots     TimeSlot[]
+  consultation  Consultation?
+  medicalRecords MedicalRecord[]
+  review        Review?
+
+  @@index([patientId, status])
+  @@index([doctorId, appointmentDate])
+  @@index([status, appointmentDate])
+  @@map("appointments")
+}
+
+enum AppointmentStatus {
+  pending
+  confirmed
+  in_progress
+  completed
+  cancelled
+
+  @@map("appointment_status")
+}
+
+model TimeSlot {
+  id            BigInt    @id @default(autoincrement()) @db.BigInt
+  scheduleId    BigInt    @map("schedule_id") @db.BigInt
+  startTime     DateTime  @map("start_time") @db.Time
+  endTime       DateTime  @map("end_time") @db.Time
+  isBooked      Boolean   @default(false) @map("is_booked")
+  appointmentId BigInt?   @map("appointment_id") @db.BigInt
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  schedule    Schedule     @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@index([scheduleId, isBooked])
+  @@map("time_slots")
+}
+
+model Consultation {
+  id            BigInt              @id @default(autoincrement()) @db.BigInt
+  appointmentId BigInt              @unique @map("appointment_id") @db.BigInt
+  patientId     BigInt              @map("patient_id") @db.BigInt
+  doctorId      BigInt              @map("doctor_id") @db.BigInt
+  type          ConsultationType    @default(chat)
+  status        ConsultationStatus  @default(waiting)
+  roomId        String?             @map("room_id") @db.VarChar(100)
+  startedAt     DateTime?           @map("started_at")
+  endedAt       DateTime?           @map("ended_at")
+  createdAt     DateTime            @default(now()) @map("created_at")
+  updatedAt     DateTime            @updatedAt @map("updated_at")
+
+  appointment  Appointment   @relation(fields: [appointmentId], references: [id])
+  patient      Patient       @relation(fields: [patientId], references: [id])
+  doctor       Doctor        @relation(fields: [doctorId], references: [id])
+  chatMessages ChatMessage[]
+
+  @@index([patientId, status])
+  @@map("consultations")
+}
+
+enum ConsultationType {
+  video
+  audio
+  chat
+
+  @@map("consultation_type")
+}
+
+enum ConsultationStatus {
+  waiting
+  in_progress
+  completed
+
+  @@map("consultation_status")
+}
+
+model ChatMessage {
+  id             BigInt   @id @default(autoincrement()) @db.BigInt
+  consultationId BigInt   @map("consultation_id") @db.BigInt
+  senderId       BigInt   @map("sender_id") @db.BigInt
+  type           MessageType @default(text)
+  content        String?  @db.Text
+  fileUrl        String?  @map("file_url") @db.VarChar(500)
+  sentAt         DateTime @default(now()) @map("sent_at")
+  isRead         Boolean  @default(false) @map("is_read")
+
+  consultation Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id])
+
+  @@index([consultationId, sentAt])
+  @@map("chat_messages")
+}
+
+enum MessageType {
+  text
+  image
+  file
+
+  @@map("message_type")
+}
+
+model MedicalRecord {
+  id             BigInt   @id @default(autoincrement()) @db.BigInt
+  patientId      BigInt   @map("patient_id") @db.BigInt
+  doctorId       BigInt   @map("doctor_id") @db.BigInt
+  appointmentId  BigInt?  @map("appointment_id") @db.BigInt
+  diagnosis      String?  @db.Text
+  symptoms       String?  @db.Text
+  treatmentPlan  String?  @map("treatment_plan") @db.Text
+  doctorNotes    String?  @map("doctor_notes") @db.Text
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  patient      Patient         @relation(fields: [patientId], references: [id])
+  doctor       Doctor          @relation(fields: [doctorId], references: [id])
+  appointment  Appointment?    @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  prescriptions Prescription[]
+
+  @@index([patientId])
+  @@map("medical_records")
+}
+
+model Prescription {
+  id                 BigInt   @id @default(autoincrement()) @db.BigInt
+  medicalRecordId    BigInt?   @map("medical_record_id") @db.BigInt
+  patientId          BigInt   @map("patient_id") @db.BigInt
+  doctorId           BigInt   @map("doctor_id") @db.BigInt
+  diagnosisSummary   String?  @map("diagnosis_summary") @db.Text
+  notes              String?  @db.Text
+  issuedAt           DateTime @default(now()) @map("issued_at")
+  isActive           Boolean  @default(true) @map("is_active")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  medicalRecord MedicalRecord?      @relation(fields: [medicalRecordId], references: [id])
+  patient       Patient            @relation(fields: [patientId], references: [id])
+  doctor        Doctor             @relation(fields: [doctorId], references: [id])
+  items         PrescriptionItem[]
+
+  @@map("prescriptions")
+}
+
+model PrescriptionItem {
+  id              BigInt   @id @default(autoincrement()) @db.BigInt
+  prescriptionId  BigInt   @map("prescription_id") @db.BigInt
+  medicineName    String   @map("medicine_name") @db.VarChar(200)
+  medicineNameEn  String?  @map("medicine_name_en") @db.VarChar(200)
+  dosage          String?  @db.VarChar(50)
+  frequency       String?  @db.VarChar(100)
+  duration        String?  @db.VarChar(50)
+  quantity        Int?     @db.UnsignedInt
+  notes           String?  @db.Text
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+
+  @@map("prescription_items")
+}
+
+model Review {
+  id            BigInt  @id @default(autoincrement()) @db.BigInt
+  appointmentId BigInt  @unique @map("appointment_id") @db.BigInt
+  patientId     BigInt  @map("patient_id") @db.BigInt
+  doctorId      BigInt  @map("doctor_id") @db.BigInt
+  rating        Int     @db.TinyInt  // 1-5
+  comment       String? @db.Text
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id])
+  patient     Patient     @relation(fields: [patientId], references: [id])
+  doctor      Doctor      @relation(fields: [doctorId], references: [id])
+
+  @@index([doctorId, rating])
+  @@map("reviews")
+}
+
+model Notification {
+  id        BigInt           @id @default(autoincrement()) @db.BigInt
+  userId    BigInt           @map("user_id") @db.BigInt
+  title     String           @db.VarChar(200)
+  titleEn   String           @map("title_en") @db.VarChar(200)
+  content   String?          @db.Text
+  contentEn String?          @map("content_en") @db.Text
+  type      NotificationType
+  isRead    Boolean          @default(false) @map("is_read")
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+  @@map("notifications")
+}
+
+enum NotificationType {
+  appointment
+  consultation
+  system
+
+  @@map("notification_type")
+}
